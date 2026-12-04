@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "app/globals.css"
+        ],
+        "createdAt": "2026-12-04T21:10:33.319Z",
+        "reason": "spec .skills/landing_page.md requires .gradient-text (orange hero line) and .shimmer-text (live transcript)"
+      }
+    ]
+  }
+}

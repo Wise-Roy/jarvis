@@ -1,0 +1,26 @@
+const PATHS = {
+  mic: "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM19 11a7 7 0 0 1-14 0M12 18v3",
+  sparkles: "M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z",
+  pencil: "M4 20h4L19 9l-4-4L4 16zM14 6l4 4",
+  speaker: "M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12",
+  chat: "M4 5h16v11H8l-4 4z",
+  download: "M12 4v11M7 10l5 5 5-5M5 20h14",
+  check: "M5 12l5 5L20 7",
+  arrow: "M5 12h14M13 6l6 6-6 6",
+  trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
+  menu: "M4 7h16M4 12h16M4 17h16",
+  close: "M6 6l12 12M18 6L6 18",
+  stop: "M7 7h10v10H7z",
+  user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0",
+  share: "M12 3v12M8 7l4-4 4 4M5 12v8h14v-8",
+};
+
+export type IconName = keyof typeof PATHS;
+
+export default function Icon({ name, className = "h-5 w-5" }: { name: IconName; className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <path d={PATHS[name]} />
+    </svg>
+  );
+}
