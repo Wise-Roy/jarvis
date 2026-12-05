@@ -1,5 +1,5 @@
 const TAGS = [
-  "Whisper speech-to-text",
+  "Deepgram speech-to-text",
   "Installable PWA",
   "Offline-first",
   "AI transcript cleanup",

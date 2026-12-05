@@ -3,7 +3,7 @@ import Robot from "./Robot";
 const COLUMNS: [string, [string, string][]][] = [
   ["Product", [["Features", "#features"], ["Live demo", "#demo"], ["How it works", "#how"], ["Install", "#pwa"]]],
   ["Use cases", [["Daily planning", "#demo"], ["Grocery lists", "#demo"], ["Work follow-ups", "#demo"], ["Hands-free notes", "#demo"]]],
-  ["Resources", [["Whisper on Groq", "https://console.groq.com/docs/speech-to-text"], ["PWA guide", "https://web.dev/explore/progressive-web-apps"], ["Text-to-speech", "https://developer.mozilla.org/docs/Web/API/SpeechSynthesis"]]],
+  ["Resources", [["Deepgram speech-to-text", "https://developers.deepgram.com/docs/pre-recorded-audio"], ["PWA guide", "https://web.dev/explore/progressive-web-apps"], ["Text-to-speech", "https://developer.mozilla.org/docs/Web/API/SpeechSynthesis"]]],
 ];
 
 export default function Footer() {

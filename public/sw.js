@@ -1,4 +1,4 @@
-const CACHE = "jarvis-v2";
+const CACHE = "jarvis-v3";
 const PRECACHE = ["/", "/app", "/manifest.webmanifest", "/favicon.svg", "/icon-192.svg", "/icon-512.svg", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (e) => {

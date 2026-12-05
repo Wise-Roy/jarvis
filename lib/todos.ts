@@ -14,9 +14,10 @@ const store = createStore<Todo[]>("jarvis-todos", SEED);
 export const useTodos = store.useStore;
 export const setTodos = store.set;
 
-export const addTodo = (raw: string): Todo => {
-  const todo = { id: crypto.randomUUID(), raw, done: false, ...cleanup(raw) };
-  setTodos((ts) => [todo, ...ts]);
+// An existing id is skipped, so re-adding the same inbox item is a no-op.
+export const addTodo = (raw: string, id: string = crypto.randomUUID()): Todo => {
+  const todo = { id, raw, done: false, ...cleanup(raw) };
+  setTodos((ts) => (ts.some((t) => t.id === id) ? ts : [todo, ...ts]));
   return todo;
 };
 

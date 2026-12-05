@@ -1,7 +1,7 @@
 import Icon, { type IconName } from "./Icon";
 
 const FEATURES: { icon: IconName; tag: string; title: string; body: string; dark?: boolean }[] = [
-  { icon: "mic", tag: "STT", title: "Speech-to-text capture", body: "Tap once and talk. Whisper turns your voice into accurate text in a second or two, even with background noise." },
+  { icon: "mic", tag: "STT", title: "Speech-to-text capture", body: "Tap once and talk. Deepgram turns your voice into accurate text in a second or two, even with background noise." },
   { icon: "sparkles", tag: "AI", title: "AI transcript cleanup", body: "Ums, uhs and repeats disappear. Priority and due dates are pulled out of what you said automatically.", dark: true },
   { icon: "pencil", tag: "Edit", title: "Edit anything, anytime", body: "Jarvis misheard? Fix any task inline in a second. Your original words are kept alongside." },
   { icon: "speaker", tag: "TTS", title: "Natural text-to-speech", body: "Have your whole list, or one task, read back aloud while you cook, drive or get dressed.", dark: true },

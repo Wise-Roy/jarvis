@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { registerSW } from "@/lib/registerSW";
 import Navbar from "@/components/Navbar";
 import Hero from "@/components/Hero";
 import Marquee from "@/components/Marquee";
@@ -13,7 +14,7 @@ import Footer from "@/components/Footer";
 
 export default function Home() {
   useEffect(() => {
-    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+    registerSW();
   }, []);
 
   return (

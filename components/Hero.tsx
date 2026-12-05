@@ -20,7 +20,7 @@ export default function Hero() {
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-75" />
               <span className="relative h-2 w-2 rounded-full bg-accent" />
             </span>
-            Voice-first PWA · Powered by Whisper AI
+            Voice-first PWA · Powered by Deepgram AI
           </span>
 
           <h1 className="mt-6 font-display text-5xl font-bold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">

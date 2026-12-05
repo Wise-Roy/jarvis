@@ -11,9 +11,9 @@ const PATHS = {
   menu: "M4 7h16M4 12h16M4 17h16",
   close: "M6 6l12 12M18 6L6 18",
   stop: "M7 7h10v10H7z",
-  user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0",
-  share: "M12 3v12M8 7l4-4 4 4M5 12v8h14v-8",
-};
+  refresh: "M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5",
+  list:"M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01",
+  user:"M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0",};
 
 export type IconName = keyof typeof PATHS;
 

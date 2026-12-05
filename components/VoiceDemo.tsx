@@ -82,7 +82,7 @@ export default function VoiceDemo() {
                 placeholder="Say or type something like “remind me to ship the API Friday urgent”"
                 className="w-full resize-none bg-transparent text-lg outline-none placeholder:text-ink-900/35"
               />
-              {voice.state === "transcribing" && <p className="shimmer-text text-lg">Whisper is transcribing…</p>}
+              {voice.state === "transcribing" && <p className="shimmer-text text-lg">Transcribing…</p>}
             </div>
 
             <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -126,13 +126,16 @@ export default function VoiceDemo() {
   );
 }
 
-export function ReadListButton({ speaking, onClick }: { speaking: boolean; onClick: () => void }) {
+export function ReadListButton({ speaking, onClick, compact = false }: { speaking: boolean; onClick: () => void; compact?: boolean }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={speaking}
-      className="inline-flex shrink-0 items-center gap-2 rounded-full bg-linear-to-r from-accent-from to-accent-to px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-orange-200"
+      aria-label={compact ? (speaking ? "Stop reading" : "Read list aloud") : undefined}
+      className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-linear-to-r from-accent-from to-accent-to text-sm font-semibold text-white shadow-md shadow-orange-200 ${
+        compact ? "h-10 w-10" : "px-5 py-2.5"
+      }`}
     >
       {speaking ? (
         <span className="flex h-4 items-end gap-0.5" aria-hidden="true">
@@ -143,7 +146,7 @@ export function ReadListButton({ speaking, onClick }: { speaking: boolean; onCli
       ) : (
         <Icon name="speaker" className="h-4 w-4" />
       )}
-      {speaking ? "Stop" : "Read list"}
+      {!compact && (speaking ? "Stop" : "Read list")}
     </button>
   );
 }

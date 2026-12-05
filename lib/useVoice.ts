@@ -4,7 +4,7 @@ export type VoiceState = "idle" | "recording" | "transcribing";
 
 const MAX_RECORDING_MS = 60_000;
 
-// Records with MediaRecorder (works in iOS Safari too) and transcribes through /api/transcribe (Groq Whisper).
+// Records with MediaRecorder (works in iOS Safari too) and transcribes through /api/transcribe (Deepgram).
 export function useVoice(onText: (text: string) => void) {
   const [state, setState] = useState<VoiceState>("idle");
   const [error, setError] = useState("");

@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
+import { pickVoice, useVoices } from "./voices";
 
 // Text-to-speech via the browser's speechSynthesis. Calling speak() with the active id stops it.
-export function useSpeaker() {
+export function useSpeaker(voiceURI?: string) {
   const [speakingId, setSpeakingId] = useState<string | null>(null);
+  const voices = useVoices();
 
   useEffect(() => () => window.speechSynthesis?.cancel(), []);
 
@@ -12,7 +14,9 @@ export function useSpeaker() {
     synth.cancel();
     if (speakingId === id) return setSpeakingId(null);
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = "en-US";
+    const voice = pickVoice(voices, voiceURI);
+    if (voice) u.voice = voice;
+    u.lang = voice?.lang ?? "en-US";
     u.onend = u.onerror = () => setSpeakingId((cur) => (cur === id ? null : cur));
     setSpeakingId(id);
     synth.speak(u);
