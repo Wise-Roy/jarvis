@@ -2,11 +2,16 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import Icon from "@/components/Icon";
+import AuthScreen, { Splash } from "@/components/AuthScreen";
+import ClarityTab from "@/components/Clarity";
+import Icon, { type IconName } from "@/components/Icon";
 import Robot from "@/components/Robot";
 import TodoItem from "@/components/TodoItem";
 import { ReadListButton } from "@/components/VoiceDemo";
 import { createStore } from "@/lib/store";
+import { setSession, useSession, type User } from "@/lib/session";
+import { addQuestion } from "@/lib/clarity";
+import { startSync, stopSync } from "@/lib/sync";
 import { addTodo, listSummary, removeTodo, SEED, setTodos, useTodos, type Todo } from "@/lib/todos";
 import { registerSW } from "@/lib/registerSW";
 import { useInboxSync, type SyncStatus } from "@/lib/useInboxSync";
@@ -15,8 +20,10 @@ import { useSpeaker } from "@/lib/useSpeaker";
 import { useVoice } from "@/lib/useVoice";
 import { isFemale, pickVoice, useVoices } from "@/lib/voices";
 
-type Profile = { name: string; speakBack: boolean; syncKey?: string; voiceURI?: string };
-const profileStore = createStore<Profile>("jarvis-profile", { name: "", speakBack: true, syncKey: "" });
+type Profile = { speakBack: boolean; syncKey?: string; voiceURI?: string };
+const profileStore = createStore<Profile>("jarvis-profile", { speakBack: true, syncKey: "" });
+
+const TITLES = { todos: "Your TODOs", clarity: "Clarity", profile: "Profile" };
 
 const SYNC_LABEL: Record<SyncStatus, string> = {
   off: "Paste the key from your server to receive Siri tasks",
@@ -25,8 +32,29 @@ const SYNC_LABEL: Record<SyncStatus, string> = {
   offline: "Can't reach the server right now",
 };
 
+// Splash on open (the saved session loads from localStorage meanwhile), then login, then the app.
 export default function AppPage() {
-  const [tab, setTab] = useState<"todos" | "profile">("todos");
+  const session = useSession();
+  const [splashDone, setSplashDone] = useState(false);
+
+  useEffect(() => {
+    registerSW();
+    const t = setTimeout(() => setSplashDone(true), 1200);
+    return () => clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    if (session) startSync(session);
+  }, [session]);
+
+  if (!splashDone) return <Splash />;
+  if (!session) return <AuthScreen />;
+  return <TodoApp user={session.user} />;
+}
+
+function TodoApp({ user }: { user: User }) {
+  const [tab, setTab] = useState<keyof typeof TITLES>("todos");
+  const [openQuestion, setOpenQuestion] = useState<string | null>(null);
   const [added, setAdded] = useState<Todo | null>(null);
   const [reloading, setReloading] = useState(false);
 
@@ -50,14 +78,19 @@ export default function AppPage() {
   });
   const listening = voice.state === "recording";
 
+  // Clarity's own mic: a spoken question opens straight into its thread, ready for typed answers.
+  const ask = useVoice((text) => {
+    setTab("clarity");
+    setOpenQuestion(addQuestion(text).id);
+  });
+  const asking = ask.state === "recording";
+  // One mic floats bottom-left, per tab: tasks on TODOs, questions on Clarity. A recording in progress keeps its own mic on screen.
+  const mic = voice.state !== "idle" ? voice : ask.state !== "idle" ? ask : tab === "todos" ? voice : tab === "clarity" ? ask : null;
+
   const syncStatus = useInboxSync(profile.syncKey ?? "", (todo) => {
     setAdded(todo);
     setTab("todos");
   });
-
-  useEffect(() => {
-    registerSW();
-  }, []);
 
   useEffect(() => {
     if (!added) return;
@@ -75,7 +108,7 @@ export default function AppPage() {
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-paper-warm">
             <Robot head className="w-8" />
           </span>
-          <h1 className="truncate text-center text-lg font-bold">{tab === "todos" ? "Your TODOs" : "Profile"}</h1>
+          <h1 className="truncate text-center text-lg font-bold">{TITLES[tab]}</h1>
           <div className="flex justify-end gap-1.5">
             <button
               type="button"
@@ -91,7 +124,7 @@ export default function AppPage() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-lg flex-1 px-5 pt-4 pb-40">
+      <main className="mx-auto w-full max-w-lg flex-1 px-5 pt-4 pb-44">
         {tab === "todos" ? (
           todos.length === 0 ? (
             <div className="flex min-h-[calc(100dvh-16rem)] flex-col items-center justify-center px-6 text-center">
@@ -118,56 +151,75 @@ export default function AppPage() {
               )}
             </>
           )
+        ) : tab === "clarity" ? (
+          <ClarityTab openId={openQuestion} onOpen={setOpenQuestion} />
         ) : (
-          <ProfileTab profile={profile} todos={todos} syncStatus={syncStatus} previewing={speakingId === "preview"} onPreview={() => speak("preview", `Hi${profile.name ? ` ${profile.name}` : ""}, I am Jarvis. You have ${todos.filter((t) => !t.done).length} tasks pending.`)} />
+          <ProfileTab user={user} profile={profile} todos={todos} syncStatus={syncStatus} previewing={speakingId === "preview"} onPreview={() => speak("preview", `Hi ${user.name}, I am Jarvis. You have ${todos.filter((t) => !t.done).length} tasks pending.`)} />
         )}
       </main>
 
       {/* Voice agent status, floats above the bottom bar */}
       <div className="pointer-events-none fixed inset-x-0 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-30 px-5" aria-live="polite">
-        <div className="mx-auto max-w-lg">
-          {voice.state !== "idle" ? (
-            <div className="glass-dark pointer-events-auto rounded-2xl px-4 py-3 text-center text-sm font-medium text-white">
-              {listening ? "Listening… tap the mic when you're done" : <span className="shimmer-text">Transcribing…</span>}
-            </div>
-          ) : voice.error ? (
-            <p role="alert" className="pointer-events-auto rounded-2xl bg-orange-100 px-4 py-3 text-sm text-orange-800">{voice.error}</p>
-          ) : added ? (
-            <div className="pointer-events-auto flex items-center gap-3 rounded-2xl bg-ink-900 px-4 py-3 text-sm text-white">
-              <Icon name="check" className="h-4 w-4 shrink-0 text-accent" />
-              <span className="min-w-0 flex-1 truncate">Added: {added.text}</span>
-              <button
-                type="button"
-                onClick={() => {
-                  removeTodo(added.id);
-                  setAdded(null);
-                }}
-                className="font-semibold text-accent"
-              >
-                Undo
-              </button>
-            </div>
-          ) : null}
+        <div className="mx-auto flex max-w-lg items-end gap-3">
+          {mic && (
+            <button
+              type="button"
+              onClick={mic.toggle}
+              disabled={mic.state === "transcribing"}
+              aria-pressed={mic.state === "recording"}
+              aria-label={mic.state === "recording" ? "Stop recording" : mic === voice ? "Speak a task" : "Ask a question"}
+              className={`pointer-events-auto grid h-16 w-16 shrink-0 place-items-center rounded-full shadow-xl ring-4 ring-paper-warm transition disabled:opacity-60 ${
+                mic.state === "recording" ? "mic-pulse bg-linear-to-br from-accent-from to-accent-to text-white" : mic === voice ? "bg-ink-900 text-white active:scale-95" : "bg-white text-accent active:scale-95"
+              }`}
+            >
+              <Icon name={mic.state === "recording" ? "stop" : mic === voice ? "mic" : "brain"} className="h-7 w-7" />
+            </button>
+          )}
+          <div className="min-w-0 flex-1">
+            {ask.state !== "idle" ? (
+              <div className="glass-dark pointer-events-auto rounded-2xl px-4 py-3 text-center text-sm font-medium text-white">
+                {asking ? "Ask your question… tap the mic when you're done" : <span className="shimmer-text">Transcribing…</span>}
+              </div>
+            ) : ask.error ? (
+              <p role="alert" className="pointer-events-auto rounded-2xl bg-orange-100 px-4 py-3 text-sm text-orange-800">{ask.error}</p>
+            ) : voice.state !== "idle" ? (
+              <div className="glass-dark pointer-events-auto rounded-2xl px-4 py-3 text-center text-sm font-medium text-white">
+                {listening ? "Listening… tap the mic when you're done" : <span className="shimmer-text">Transcribing…</span>}
+              </div>
+            ) : voice.error ? (
+              <p role="alert" className="pointer-events-auto rounded-2xl bg-orange-100 px-4 py-3 text-sm text-orange-800">{voice.error}</p>
+            ) : added ? (
+              <div className="pointer-events-auto flex items-center gap-3 rounded-2xl bg-ink-900 px-4 py-3 text-sm text-white">
+                <Icon name="check" className="h-4 w-4 shrink-0 text-accent" />
+                <span className="min-w-0 flex-1 truncate">Added: {added.text}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    removeTodo(added.id);
+                    setAdded(null);
+                  }}
+                  className="font-semibold text-accent"
+                >
+                  Undo
+                </button>
+              </div>
+            ) : null}
+          </div>
         </div>
       </div>
 
       <nav className="fixed inset-x-0 bottom-0 z-30 bg-linear-to-r from-accent-from to-accent-to pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgb(232_93_4/0.25)]" aria-label="App">
         <div className="mx-auto grid h-20 max-w-lg grid-cols-3 items-center">
           <TabButton active={tab === "todos"} onClick={() => setTab("todos")} icon="list" label="TODOs" />
-          <div className="flex justify-center">
-            <button
-              type="button"
-              onClick={voice.toggle}
-              disabled={voice.state === "transcribing"}
-              aria-pressed={listening}
-              aria-label={listening ? "Stop recording" : "Tap to speak a task"}
-              className={`relative -mt-10 grid h-20 w-20 place-items-center rounded-full text-white shadow-xl ring-4 ring-paper-warm transition disabled:opacity-60 ${
-                listening ? "mic-pulse bg-linear-to-br from-accent-from to-accent-to" : "bg-ink-900 active:scale-95"
-              }`}
-            >
-              <Icon name={listening ? "stop" : "mic"} className="h-8 w-8" />
-            </button>
-          </div>
+          <TabButton
+            active={tab === "clarity"}
+            onClick={() => {
+              setTab("clarity");
+              setOpenQuestion(null);
+            }}
+            icon="brain"
+            label="Clarity"
+          />
           <TabButton active={tab === "profile"} onClick={() => setTab("profile")} icon="user" label="Profile" />
         </div>
       </nav>
@@ -175,7 +227,7 @@ export default function AppPage() {
   );
 }
 
-function TabButton({ active, onClick, icon, label }: { active: boolean; onClick: () => void; icon: "list" | "user"; label: string }) {
+function TabButton({ active, onClick, icon, label }: { active: boolean; onClick: () => void; icon: IconName; label: string }) {
   return (
     <div className="flex justify-center">
       <button
@@ -193,7 +245,8 @@ function TabButton({ active, onClick, icon, label }: { active: boolean; onClick:
   );
 }
 
-function ProfileTab({ profile, todos, syncStatus, previewing, onPreview }: { profile: Profile; todos: Todo[]; syncStatus: SyncStatus; previewing: boolean; onPreview: () => void }) {
+function ProfileTab({ user, profile, todos, syncStatus, previewing, onPreview }: { user: User; profile: Profile; todos: Todo[]; syncStatus: SyncStatus; previewing: boolean; onPreview: () => void }) {
+  const name = user.name;
   const voices = useVoices();
   const current = pickVoice(voices, profile.voiceURI);
   const female = voices.filter(isFemale);
@@ -209,17 +262,11 @@ function ProfileTab({ profile, todos, syncStatus, previewing, onPreview }: { pro
     <div className="flex flex-col gap-5">
       <div className="flex flex-col items-center rounded-3xl bg-white p-6 ring-1 ring-ink-900/5">
         <span className="grid h-20 w-20 place-items-center rounded-full bg-linear-to-br from-accent-from to-accent-to text-3xl font-bold text-white">
-          {profile.name ? profile.name[0].toUpperCase() : <Icon name="user" className="h-9 w-9" />}
+          {name ? name[0].toUpperCase() : <Icon name="user" className="h-9 w-9" />}
         </span>
-        <label htmlFor="name" className="sr-only">Your name</label>
-        <input
-          id="name"
-          value={profile.name}
-          onChange={(e) => profileStore.set((p) => ({ ...p, name: e.target.value }))}
-          placeholder="Your name"
-          maxLength={40}
-          className="mt-4 w-full rounded-xl bg-paper-warm px-4 py-2.5 text-center text-lg font-bold outline-none focus:ring-2 focus:ring-accent"
-        />
+        <p className="mt-4 text-lg font-bold">{name}</p>
+        <p className="text-sm text-ink-900/50">@{user.username}</p>
+        <p className="mt-2 text-sm text-ink-900/70">{user.email} · {user.phone}</p>
       </div>
 
       <div className="grid grid-cols-3 gap-3">
@@ -315,6 +362,9 @@ function ProfileTab({ profile, todos, syncStatus, previewing, onPreview }: { pro
           className="block w-full p-4 text-left font-semibold text-accent"
         >
           Reset to sample tasks
+        </button>
+        <button type="button" onClick={async () => (await stopSync()) && setSession(null)} className="block w-full p-4 text-left font-semibold text-orange-700">
+          Log out
         </button>
       </div>
 

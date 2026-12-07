@@ -1,5 +1,5 @@
 import { cleanup, type Priority } from "./cleanup";
-import { createStore } from "./store";
+import { syncedStore } from "./sync";
 
 export type Todo = { id: string; raw: string; text: string; priority: Priority; due?: string; done: boolean };
 
@@ -9,7 +9,7 @@ export const SEED: Todo[] = [
   "Uh read that design book someday",
 ].map((raw, i) => ({ id: `seed-${i}`, raw, done: false, ...cleanup(raw) }));
 
-const store = createStore<Todo[]>("jarvis-todos", SEED);
+const store = syncedStore<Todo[]>("todos", SEED, []);
 
 export const useTodos = store.useStore;
 export const setTodos = store.set;

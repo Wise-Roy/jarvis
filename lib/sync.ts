@@ -1,0 +1,90 @@
+import { setSession, type Session } from "./session";
+import { createStore } from "./store";
+
+// Per-user sync: localStorage caches the signed-in user's lists, /api/lists/<name> (Supabase) is the source of truth.
+// shortcut: whole list, last write wins across devices; merge per item if two devices start clobbering each other.
+type Synced = { start: (session: Session) => Promise<void>; flush: () => Promise<boolean>; wipe: () => void };
+const lists: Synced[] = [];
+
+// `seed` is what a brand-new user starts with, `empty` what the cache holds while nobody is signed in.
+export function syncedStore<T>(name: "todos" | "clarity", seed: T, empty: T) {
+  const store = createStore<T>(`jarvis-${name}`, seed);
+  const OWNER = `jarvis-${name}-owner`; // user whose list is in the local cache
+  const DIRTY = `jarvis-${name}-dirty`; // local edits not yet saved to the server
+  let owner: Session | null = null; // edits are pushed only while set
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  // Resolves to null when offline. An expired token logs out but keeps the cache, so the same user's unsaved edits survive re-login.
+  const api = async (session: Session, init?: RequestInit) => {
+    const res = await fetch(`/api/lists/${name}`, { ...init, cache: "no-store", headers: { Authorization: `Bearer ${session.token}`, "Content-Type": "application/json" } }).catch(() => null);
+    if (res?.status === 401) {
+      owner = null;
+      setSession(null);
+    }
+    return res;
+  };
+
+  const push = async () => {
+    const session = owner;
+    if (!session) return false;
+    const res = await api(session, { method: "PUT", body: JSON.stringify({ items: store.get() }) });
+    if (res?.ok && owner === session) localStorage.removeItem(DIRTY);
+    return !!res?.ok;
+  };
+
+  store.subscribe(() => {
+    if (!owner) return;
+    localStorage.setItem(DIRTY, "1");
+    clearTimeout(timer);
+    timer = setTimeout(push, 500);
+  });
+
+  lists.push({
+    async start(session) {
+      owner = null;
+      const cached = localStorage.getItem(OWNER) === session.user.id;
+      if (!cached) {
+        // Never show one user's list to another.
+        localStorage.removeItem(DIRTY);
+        store.set(() => empty);
+      }
+      if (cached && localStorage.getItem(DIRTY)) {
+        // Offline edits from last time win over the server copy.
+        owner = session;
+        await push();
+        return;
+      }
+      const res = await api(session);
+      if (res?.status === 401) return;
+      if (!res?.ok && !cached) return; // offline on a fresh device: don't overwrite the server copy with an empty list
+      if (res?.ok) {
+        const { items } = (await res.json()) as { items: T | null };
+        store.set(() => items ?? seed);
+      }
+      localStorage.setItem(OWNER, session.user.id);
+      owner = session;
+    },
+    async flush() {
+      clearTimeout(timer);
+      return !localStorage.getItem(DIRTY) || push();
+    },
+    wipe() {
+      owner = null;
+      localStorage.removeItem(OWNER);
+      localStorage.removeItem(DIRTY);
+      store.set(() => empty);
+    },
+  });
+
+  return store;
+}
+
+export const startSync = (session: Session) => Promise.all(lists.map((l) => l.start(session)));
+
+// Call before signing out: saves pending edits, then wipes the local copies. False when the user chose to stay.
+export async function stopSync() {
+  const saved = (await Promise.all(lists.map((l) => l.flush()))).every(Boolean);
+  if (!saved && !confirm("Some changes aren't saved yet. Log out and lose them?")) return false;
+  lists.forEach((l) => l.wipe());
+  return true;
+}

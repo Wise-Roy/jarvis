@@ -32,5 +32,5 @@ export function createStore<T>(key: string, initial: T) {
 
   const useStore = () => useSyncExternalStore(subscribe, get, () => initial);
 
-  return { useStore, set };
+  return { useStore, set, get, subscribe };
 }
