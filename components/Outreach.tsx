@@ -12,7 +12,9 @@ const ZONES: { zone: Zone; label: string; hint: string; dot: string; over: strin
   { zone: "red", label: "Red zone", hint: "Not possible", dot: "bg-red-500", over: "ring-red-500 bg-red-50" },
 ];
 
-const SUMMARY = ["Country", "Suggested Service", "Opportunity Score"];
+const SUMMARY = ["Country", "Opportunity Score"];
+// Card fields in display order; Date Found + Country share the first line. Other sheet columns are hidden.
+const DETAILS = ["Opportunity", "Opportunity Score", "Website", "Contact Person", "Email", "LinkedIn"];
 
 // Only http(s) links from the sheet become clickable, so a cell can't smuggle in a javascript: URL.
 const href = (key: string, value: string) =>
@@ -115,7 +117,7 @@ export default function OutreachTab() {
 
 function LeadCard({ lead }: { lead: Lead }) {
   const d = lead.data;
-  const details = Object.entries(d).filter(([k, v]) => v && k !== "Company");
+  const details = DETAILS.filter((k) => d[k]).map((k) => [k, d[k]]);
   return (
     <li draggable onDragStart={(e) => e.dataTransfer.setData("text/plain", lead.id)} className="cursor-grab rounded-2xl bg-white ring-1 ring-ink-900/5 active:cursor-grabbing">
       <details className="group">
@@ -128,13 +130,23 @@ function LeadCard({ lead }: { lead: Lead }) {
           </span>
           <Icon name="arrow" className="h-5 w-5 shrink-0 rotate-90 text-ink-900/30 transition group-open:-rotate-90" />
         </summary>
-        <dl className="flex flex-col gap-3 px-4 pb-4 text-sm">
+        <dl className="flex flex-col gap-3 px-4 pb-4">
+          {(d["Date Found"] || d.Country) && (
+            <div className="flex flex-wrap gap-x-6 gap-y-3">
+              {["Date Found", "Country"].map((k) => d[k] && (
+                <div key={k}>
+                  <dt className="text-sm font-bold text-ink-900">{k}</dt>
+                  <dd className="text-xs text-ink-900/60">{d[k]}</dd>
+                </div>
+              ))}
+            </div>
+          )}
           {details.map(([k, v]) => {
             const link = href(k, v);
             return (
               <div key={k}>
-                <dt className="text-xs font-medium text-ink-900/50">{k}</dt>
-                <dd className="whitespace-pre-wrap break-words">
+                <dt className="text-sm font-bold text-ink-900">{k}</dt>
+                <dd className="whitespace-pre-wrap break-words text-xs text-ink-900/60">
                   {link ? (
                     <a href={link} target="_blank" rel="noopener noreferrer" className="font-medium text-accent underline underline-offset-2">{v}</a>
                   ) : (
