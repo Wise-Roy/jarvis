@@ -7,7 +7,7 @@ type Synced = { start: (session: Session) => Promise<void>; flush: () => Promise
 const lists: Synced[] = [];
 
 // `seed` is what a brand-new user starts with, `empty` what the cache holds while nobody is signed in.
-export function syncedStore<T>(name: "todos" | "clarity", seed: T, empty: T) {
+export function syncedStore<T>(name: "todos" | "clarity" | "outreach", seed: T, empty: T) {
   const store = createStore<T>(`jarvis-${name}`, seed);
   const OWNER = `jarvis-${name}-owner`; // user whose list is in the local cache
   const DIRTY = `jarvis-${name}-dirty`; // local edits not yet saved to the server

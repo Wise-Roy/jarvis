@@ -14,7 +14,9 @@ export const addQuestion = (text: string): Question => {
   return question;
 };
 
-export const removeQuestion = (id: string) => store.set((qs) => qs.filter((q) => q.id !== id));
+export const editQuestion = (id: string, text: string) => store.set((qs) => qs.map((q) => (q.id === id ? { ...q, text: text.trim() } : q)));
+
+export const removeQuestion =(id: string) => store.set((qs) => qs.filter((q) => q.id !== id));
 
 const updateAnswers = (questionId: string, fn: (answers: Answer[]) => Answer[]) =>
   store.set((qs) => qs.map((q) => (q.id === questionId ? { ...q, answers: fn(q.answers) } : q)));

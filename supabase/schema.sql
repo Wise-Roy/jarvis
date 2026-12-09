@@ -26,3 +26,11 @@ create table if not exists public.clarity (
   items jsonb not null default '[]'
 );
 alter table public.clarity enable row level security;
+
+-- Outreach: companies synced daily from the research Google Sheet, each in a green/yellow/red zone. One row per user.
+-- Deleted companies stay in items as tombstones ({ deleted: true }) so the sync never adds them back.
+create table if not exists public.outreach (
+  user_id uuid primary key references public.users on delete cascade,
+  items jsonb not null default '[]'
+);
+alter table public.outreach enable row level security;

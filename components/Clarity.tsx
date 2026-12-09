@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Icon from "@/components/Icon";
-import { addAnswer, removeAnswer, removeQuestion, useQuestions, type Question } from "@/lib/clarity";
+import { addAnswer, editQuestion, removeAnswer, removeQuestion, useQuestions, type Question } from "@/lib/clarity";
 
 const when = (at: number) => new Date(at).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
@@ -47,6 +47,14 @@ export default function ClarityTab({ openId, onOpen }: { openId: string | null; 
 
 function Thread({ question, onBack }: { question: Question; onBack: () => void }) {
   const [draft, setDraft] = useState("");
+  const [editing, setEditing] = useState<string | null>(null); // the question text being edited, null when not editing
+
+  const saveEdit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!editing?.trim()) return;
+    editQuestion(question.id, editing);
+    setEditing(null);
+  };
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -77,8 +85,39 @@ function Thread({ question, onBack }: { question: Question; onBack: () => void }
       </div>
 
       <div className="rounded-3xl bg-ink-900 p-5 text-white">
-        <Icon name="brain" className="h-6 w-6 text-accent" />
-        <p className="mt-3 text-xl font-bold">{question.text}</p>
+        <div className="flex items-start justify-between">
+          <Icon name="brain" className="h-6 w-6 text-accent" />
+          {editing === null && (
+            <button type="button" onClick={() => setEditing(question.text)} aria-label="Edit question" className="-m-2 grid h-9 w-9 place-items-center rounded-full text-white/60 active:bg-white/10">
+              <Icon name="pencil" className="h-5 w-5" />
+            </button>
+          )}
+        </div>
+        {editing === null ? (
+          <p className="mt-3 text-xl font-bold">{question.text}</p>
+        ) : (
+          <form onSubmit={saveEdit} className="mt-3">
+            <label htmlFor="question-text" className="sr-only">Question</label>
+            <textarea
+              id="question-text"
+              autoFocus
+              value={editing}
+              onChange={(e) => setEditing(e.target.value)}
+              onKeyDown={(e) => e.key === "Escape" && setEditing(null)}
+              rows={3}
+              maxLength={500}
+              className="w-full resize-none rounded-xl bg-white/10 px-4 py-3 text-lg font-bold outline-none focus:ring-2 focus:ring-accent"
+            />
+            <div className="mt-2 flex gap-2">
+              <button type="submit" disabled={!editing.trim()} className="flex-1 rounded-xl bg-accent py-2 font-semibold text-white disabled:opacity-40">
+                Save
+              </button>
+              <button type="button" onClick={() => setEditing(null)} className="flex-1 rounded-xl bg-white/10 py-2 font-semibold">
+                Cancel
+              </button>
+            </div>
+          </form>
+        )}
         <p className="mt-2 text-xs text-white/50">Asked {when(question.at)}</p>
       </div>
 
