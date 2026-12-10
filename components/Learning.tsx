@@ -124,7 +124,7 @@ function ModuleScreen({ module: m, notes, onBack, onOpen }: { module: Module; no
       <BackButton label="All modules" onClick={onBack} />
       <div className="rounded-3xl bg-ink-900 p-5 text-white">
         <Icon name={moduleIcon(m.name)} className="h-6 w-6 text-accent" />
-        <p className="mt-3 text-xl font-bold">{m.name}</p>
+        <p className="mt-3 text-xl font-bold break-words">{m.name}</p>
         <p className="mt-1 text-sm text-white/60">{doneCount(m, notes)}/{m.subModules.length} days</p>
       </div>
       {!m.subModules.length ? (
@@ -184,7 +184,7 @@ function NoteScreen({ sub, note, onBack }: { sub: SubModule; note?: Note; onBack
             </button>
           )}
         </div>
-        <h2 className="mt-2 text-xl font-bold">{sub.title}</h2>
+        <h2 className="mt-2 text-xl font-bold break-words">{sub.title}</h2>
         {note && <p className="mt-2 text-xs text-white/50" aria-live="polite">{note.isComplete ? "Completed · " : "Draft · "}{syncing ? "Syncing…" : "Saved"}</p>}
       </div>
 
@@ -401,7 +401,7 @@ function AdminScreen({ modules, noteCounts, onBack, onChange }: { modules: Modul
       </div>
       {error && <p role="alert" className="rounded-2xl bg-orange-100 px-4 py-3 text-sm text-orange-800">{error}</p>}
 
-      <fieldset disabled={busy} className="flex flex-col gap-3">
+      <fieldset disabled={busy} className="flex min-w-0 flex-col gap-3">
         <div className="rounded-2xl bg-white p-3 ring-1 ring-ink-900/5">
           <ItemForm label="New module name" initial="" submit="Add module" onSubmit={(name) => run("POST", { kind: "module", name })} />
         </div>
@@ -420,7 +420,8 @@ function AdminScreen({ modules, noteCounts, onBack, onChange }: { modules: Modul
             );
           }
           return (
-            <details key={m.id} className="group rounded-2xl bg-white ring-1 ring-ink-900/5">
+            // Empty modules start open so the add-day form is visible; set via ref so adding day 1 doesn't collapse it.
+            <details key={m.id} ref={(el) => void (el && !m.subModules.length && (el.open = true))} className="group rounded-2xl bg-white ring-1 ring-ink-900/5">
               <summary className="flex cursor-pointer list-none items-center gap-2 p-3 [&::-webkit-details-marker]:hidden">
                 <Icon name="arrow" className="h-4 w-4 shrink-0 text-ink-900/30 transition group-open:rotate-90" />
                 <span className="min-w-0 flex-1">
