@@ -46,4 +46,7 @@ export function verifyToken(token: string): string | null {
 
 export const userIdFrom = (request: Request) => verifyToken(request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "");
 
+// The admin is the app owner, the same user as OUTREACH_USER_ID.
+export const isAdmin = (userId: string) => !!process.env.OUTREACH_USER_ID && process.env.OUTREACH_USER_ID === userId;
+
 export const sessionFor = (user: User) => Response.json({ token: signToken(user.id), user });

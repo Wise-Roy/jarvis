@@ -34,3 +34,32 @@ create table if not exists public.outreach (
   items jsonb not null default '[]'
 );
 alter table public.outreach enable row level security;
+
+-- Learning: modules of day-wise sub-modules, shared by every user and edited only by the admin (OUTREACH_USER_ID on the server).
+-- Deletes only set archived_at, so notes written for a removed day are hidden, never lost.
+create table if not exists public.learning_modules (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  position int not null default 0,
+  created_at timestamptz not null default now(),
+  archived_at timestamptz
+);
+alter table public.learning_modules enable row level security;
+
+create table if not exists public.learning_submodules (
+  id uuid primary key default gen_random_uuid(),
+  module_id uuid not null references public.learning_modules on delete cascade,
+  title text not null,
+  day_number int not null check (day_number between 1 and 366),
+  position int not null default 0,
+  archived_at timestamptz
+);
+create index if not exists learning_submodules_module on public.learning_submodules (module_id);
+alter table public.learning_submodules enable row level security;
+
+-- Learning notes: each user's notes, one row per user. A note's completedOn (the user's local date) drives the streak.
+create table if not exists public.learning (
+  user_id uuid primary key references public.users on delete cascade,
+  items jsonb not null default '[]'
+);
+alter table public.learning enable row level security;

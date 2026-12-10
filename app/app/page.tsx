@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import AuthScreen, { Splash } from "@/components/AuthScreen";
 import ClarityTab from "@/components/Clarity";
+import LearningTab, { StreakButton } from "@/components/Learning";
 import OutreachTab from "@/components/Outreach";
 import Icon, { type IconName } from "@/components/Icon";
 import Robot from "@/components/Robot";
@@ -24,7 +25,7 @@ import { isFemale, pickVoice, useVoices } from "@/lib/voices";
 type Profile = { speakBack: boolean; syncKey?: string; voiceURI?: string };
 const profileStore = createStore<Profile>("jarvis-profile", { speakBack: true, syncKey: "" });
 
-const TITLES = { todos: "Your TODOs", clarity: "Clarity", outreach: "Outreach", profile: "Profile" };
+const TITLES = { todos: "Your TODOs", clarity: "Clarity", outreach: "Outreach", learning: "Learning", profile: "Profile" };
 
 const SYNC_LABEL: Record<SyncStatus, string> = {
   off: "Paste the key from your server to receive Siri tasks",
@@ -105,10 +106,13 @@ function TodoApp({ user }: { user: User }) {
   return (
     <div className="flex min-h-dvh flex-col bg-paper-warm text-ink-900">
       <header className="sticky top-0 z-20 border-b border-ink-900/10 bg-white px-5 pt-[max(env(safe-area-inset-top),0.75rem)] pb-3">
-        <div className="mx-auto grid max-w-lg grid-cols-[5.5rem_1fr_5.5rem] items-center gap-2">
-          <span className="grid h-10 w-10 place-items-center rounded-xl bg-paper-warm">
-            <Robot head className="w-8" />
-          </span>
+        <div className="mx-auto grid max-w-lg grid-cols-[6rem_1fr_6rem] items-center gap-2">
+          <div className="flex items-center gap-1.5">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-paper-warm">
+              <Robot head className="w-8" />
+            </span>
+            <StreakButton />
+          </div>
           <h1 className="truncate text-center text-lg font-bold">{TITLES[tab]}</h1>
           <div className="flex justify-end gap-1.5">
             <button
@@ -156,6 +160,8 @@ function TodoApp({ user }: { user: User }) {
           <ClarityTab openId={openQuestion} onOpen={setOpenQuestion} />
         ) : tab === "outreach" ? (
           <OutreachTab />
+        ) : tab === "learning" ? (
+          <LearningTab />
         ) : (
           <ProfileTab user={user} profile={profile} todos={todos} syncStatus={syncStatus} previewing={speakingId === "preview"} onPreview={() => speak("preview", `Hi ${user.name}, I am Jarvis. You have ${todos.filter((t) => !t.done).length} tasks pending.`)} />
         )}
@@ -212,7 +218,7 @@ function TodoApp({ user }: { user: User }) {
       </div>
 
       <nav className="fixed inset-x-0 bottom-0 z-30 bg-linear-to-r from-accent-from to-accent-to pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgb(232_93_4/0.25)]" aria-label="App">
-        <div className="mx-auto grid h-20 max-w-lg grid-cols-4 items-center">
+        <div className="mx-auto grid h-20 max-w-lg grid-cols-5 items-center">
           <TabButton active={tab === "todos"} onClick={() => setTab("todos")} icon="list" label="TODOs" />
           <TabButton
             active={tab === "clarity"}
@@ -224,6 +230,7 @@ function TodoApp({ user }: { user: User }) {
             label="Clarity"
           />
           <TabButton active={tab === "outreach"} onClick={() => setTab("outreach")} icon="target" label="Outreach" />
+          <TabButton active={tab === "learning"} onClick={() => setTab("learning")} icon="book" label="Learning" />
           <TabButton active={tab === "profile"} onClick={() => setTab("profile")} icon="user" label="Profile" />
         </div>
       </nav>
@@ -238,7 +245,7 @@ function TabButton({ active, onClick, icon, label }: { active: boolean; onClick:
         type="button"
         onClick={onClick}
         aria-current={active ? "page" : undefined}
-        className={`flex flex-col items-center gap-1 rounded-2xl px-3 py-2 text-xs font-semibold transition ${
+        className={`flex flex-col items-center gap-1 rounded-2xl px-2 py-2 text-xs font-semibold transition ${
           active ? "bg-white text-ink-900 shadow-md" : "text-white/80 hover:text-white"
         }`}
       >

@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from "react";
 import { setSession, type Session } from "./session";
 import { createStore } from "./store";
 
@@ -7,12 +8,18 @@ type Synced = { start: (session: Session) => Promise<void>; flush: () => Promise
 const lists: Synced[] = [];
 
 // `seed` is what a brand-new user starts with, `empty` what the cache holds while nobody is signed in.
-export function syncedStore<T>(name: "todos" | "clarity" | "outreach", seed: T, empty: T) {
+export function syncedStore<T>(name: "todos" | "clarity" | "outreach" | "learning", seed: T, empty: T) {
   const store = createStore<T>(`jarvis-${name}`, seed);
   const OWNER = `jarvis-${name}-owner`; // user whose list is in the local cache
   const DIRTY = `jarvis-${name}-dirty`; // local edits not yet saved to the server
   let owner: Session | null = null; // edits are pushed only while set
   let timer: ReturnType<typeof setTimeout> | undefined;
+  const dirtyListeners = new Set<() => void>();
+  const setDirty = (dirty: boolean) => {
+    if (dirty) localStorage.setItem(DIRTY, "1");
+    else localStorage.removeItem(DIRTY);
+    dirtyListeners.forEach((l) => l());
+  };
 
   // Resolves to null when offline. An expired token logs out but keeps the cache, so the same user's unsaved edits survive re-login.
   const api = async (session: Session, init?: RequestInit) => {
@@ -28,13 +35,13 @@ export function syncedStore<T>(name: "todos" | "clarity" | "outreach", seed: T, 
     const session = owner;
     if (!session) return false;
     const res = await api(session, { method: "PUT", body: JSON.stringify({ items: store.get() }) });
-    if (res?.ok && owner === session) localStorage.removeItem(DIRTY);
+    if (res?.ok && owner === session) setDirty(false);
     return !!res?.ok;
   };
 
   store.subscribe(() => {
     if (!owner) return;
-    localStorage.setItem(DIRTY, "1");
+    setDirty(true);
     clearTimeout(timer);
     timer = setTimeout(push, 500);
   });
@@ -45,7 +52,7 @@ export function syncedStore<T>(name: "todos" | "clarity" | "outreach", seed: T, 
       const cached = localStorage.getItem(OWNER) === session.user.id;
       if (!cached) {
         // Never show one user's list to another.
-        localStorage.removeItem(DIRTY);
+        setDirty(false);
         store.set(() => empty);
       }
       if (cached && localStorage.getItem(DIRTY)) {
@@ -71,13 +78,24 @@ export function syncedStore<T>(name: "todos" | "clarity" | "outreach", seed: T, 
     wipe() {
       owner = null;
       localStorage.removeItem(OWNER);
-      localStorage.removeItem(DIRTY);
+      setDirty(false);
       store.set(() => empty);
     },
   });
 
-  return store;
+  // True while local edits wait to reach the server, for a "syncing" indicator.
+  const useDirty = () =>
+    useSyncExternalStore(
+      (l) => (dirtyListeners.add(l), () => void dirtyListeners.delete(l)),
+      () => !!localStorage.getItem(DIRTY),
+      () => false
+    );
+
+  return { ...store, useDirty };
 }
+
+// Back online: push edits that couldn't be saved while offline.
+if (typeof window !== "undefined") window.addEventListener("online", () => lists.forEach((l) => l.flush()));
 
 export const startSync = (session: Session) => Promise.all(lists.map((l) => l.start(session)));
 
