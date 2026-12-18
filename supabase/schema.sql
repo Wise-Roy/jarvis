@@ -63,3 +63,11 @@ create table if not exists public.learning (
   items jsonb not null default '[]'
 );
 alter table public.learning enable row level security;
+
+-- PP (Productivity Progress): each user's categories, activity log, goals, weekly reviews and score settings, one row per user.
+-- Hours, scores and goal progress are never stored; the app computes them from the activities.
+create table if not exists public.pp (
+  user_id uuid primary key references public.users on delete cascade,
+  items jsonb not null default '{}'
+);
+alter table public.pp enable row level security;

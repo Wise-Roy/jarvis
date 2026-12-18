@@ -6,6 +6,7 @@ import AuthScreen, { Splash } from "@/components/AuthScreen";
 import ClarityTab from "@/components/Clarity";
 import LearningTab, { StreakButton } from "@/components/Learning";
 import OutreachTab from "@/components/Outreach";
+import PPTab from "@/components/PP";
 import Icon, { type IconName } from "@/components/Icon";
 import Robot from "@/components/Robot";
 import TodoItem from "@/components/TodoItem";
@@ -25,7 +26,7 @@ import { isFemale, pickVoice, useVoices } from "@/lib/voices";
 type Profile = { speakBack: boolean; syncKey?: string; voiceURI?: string };
 const profileStore = createStore<Profile>("jarvis-profile", { speakBack: true, syncKey: "" });
 
-const TITLES = { todos: "Your TODOs", clarity: "Clarity", outreach: "Outreach", learning: "Learning", profile: "Profile" };
+const TITLES = { todos: "Your TODOs", clarity: "Clarity", outreach: "Outreach", learning: "Learning", pp: "Productivity Progress", profile: "Profile" };
 
 const SYNC_LABEL: Record<SyncStatus, string> = {
   off: "Paste the key from your server to receive Siri tasks",
@@ -162,6 +163,8 @@ function TodoApp({ user }: { user: User }) {
           <OutreachTab />
         ) : tab === "learning" ? (
           <LearningTab />
+        ) : tab === "pp" ? (
+          <PPTab />
         ) : (
           <ProfileTab user={user} profile={profile} todos={todos} syncStatus={syncStatus} previewing={speakingId === "preview"} onPreview={() => speak("preview", `Hi ${user.name}, I am Jarvis. You have ${todos.filter((t) => !t.done).length} tasks pending.`)} />
         )}
@@ -218,7 +221,7 @@ function TodoApp({ user }: { user: User }) {
       </div>
 
       <nav className="fixed inset-x-0 bottom-0 z-30 bg-linear-to-r from-accent-from to-accent-to pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgb(232_93_4/0.25)]" aria-label="App">
-        <div className="mx-auto grid h-20 max-w-lg grid-cols-5 items-center">
+        <div className="mx-auto grid h-20 max-w-lg grid-cols-6 items-center">
           <TabButton active={tab === "todos"} onClick={() => setTab("todos")} icon="list" label="TODOs" />
           <TabButton
             active={tab === "clarity"}
@@ -231,6 +234,7 @@ function TodoApp({ user }: { user: User }) {
           />
           <TabButton active={tab === "outreach"} onClick={() => setTab("outreach")} icon="target" label="Outreach" />
           <TabButton active={tab === "learning"} onClick={() => setTab("learning")} icon="book" label="Learning" />
+          <TabButton active={tab === "pp"} onClick={() => setTab("pp")} icon="chart" label="PP" />
           <TabButton active={tab === "profile"} onClick={() => setTab("profile")} icon="user" label="Profile" />
         </div>
       </nav>
