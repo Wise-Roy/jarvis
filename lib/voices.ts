@@ -35,3 +35,9 @@ export function pickVoice(voices: SpeechSynthesisVoice[], voiceURI?: string) {
   const female = voices.filter(isFemale);
   return female.find((v) => HIGH_QUALITY.test(v.name)) ?? female[0] ?? voices[0];
 }
+
+// Vocabulary: the voice chosen in Settings, else Indian, then British, then American English.
+export function pickVocabVoice(voices: SpeechSynthesisVoice[], voiceURI?: string) {
+  const lang = (code: string) => voices.find((v) => v.lang.replace("_", "-").toLowerCase() === code);
+  return (voiceURI && voices.find((v) => v.voiceURI === voiceURI)) || lang("en-in") || lang("en-gb") || lang("en-us") || voices[0];
+}

@@ -57,6 +57,32 @@ create table if not exists public.learning_submodules (
 create index if not exists learning_submodules_module on public.learning_submodules (module_id);
 alter table public.learning_submodules enable row level security;
 
+-- 'notes' modules have day-wise sub-modules; 'vocab' modules have words instead.
+alter table public.learning_modules add column if not exists kind text not null default 'notes' check (kind in ('notes', 'vocab'));
+
+-- Vocabulary words, shared by every user and edited only by the admin. Deletes archive the row, like sub-modules.
+create table if not exists public.learning_words (
+  id uuid primary key default gen_random_uuid(),
+  module_id uuid not null references public.learning_modules on delete cascade,
+  day_number int not null check (day_number between 1 and 366),
+  position int not null default 0,
+  word text not null,
+  part_of_speech text not null,
+  pronunciation text not null,
+  meaning text not null,
+  examples text[] not null,
+  archived_at timestamptz
+);
+create index if not exists learning_words_module on public.learning_words (module_id);
+alter table public.learning_words enable row level security;
+
+-- Vocabulary progress: each user's learned flags, own sentences and day completion dates, one row per user.
+create table if not exists public.vocab (
+  user_id uuid primary key references public.users on delete cascade,
+  items jsonb not null default '[]'
+);
+alter table public.vocab enable row level security;
+
 -- Learning notes: each user's notes, one row per user. A note's completedOn (the user's local date) drives the streak.
 create table if not exists public.learning (
   user_id uuid primary key references public.users on delete cascade,

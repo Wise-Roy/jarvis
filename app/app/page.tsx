@@ -162,7 +162,7 @@ function TodoApp({ user }: { user: User }) {
         ) : tab === "outreach" ? (
           <OutreachTab />
         ) : tab === "learning" ? (
-          <LearningTab />
+          <LearningTab voiceURI={profile.voiceURI} />
         ) : tab === "pp" ? (
           <PPTab />
         ) : (
@@ -308,7 +308,7 @@ function ProfileTab({ user, profile, todos, syncStatus, previewing, onPreview }:
         </label>
         <div className="p-4">
           <label htmlFor="voice" className="block font-semibold">Reading voice</label>
-          <span className="text-sm text-ink-900/50">{voices.length ? "Used when Jarvis reads tasks aloud" : "No voices available in this browser"}</span>
+          <span className="text-sm text-ink-900/50">{voices.length ? "Used when Jarvis reads tasks aloud and for vocabulary" : "No voices available in this browser"}</span>
           {voices.length > 0 && (
             <div className="mt-2 flex gap-2">
               <select

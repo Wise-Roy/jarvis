@@ -5,7 +5,9 @@ import { syncedStore } from "./sync";
 
 // Learning: admin-managed modules of day-wise sub-modules, and each user's one note per sub-module.
 export type SubModule = { id: string; title: string; dayNumber: number };
-export type Module = { id: string; name: string; subModules: SubModule[] };
+export type Word = { id: string; dayNumber: number; word: string; partOfSpeech: string; pronunciation: string; meaning: string; examples: string[] };
+// "notes" modules have sub-modules; "vocab" modules have words. Cached copies from before `kind` existed read as notes.
+export type Module = { id: string; name: string; kind?: "notes" | "vocab"; subModules: SubModule[]; words?: Word[] };
 export type NoteFields = { learned: string; example: string; curiosity: string };
 // completedOn: the local date the note was first completed, which is what counts toward the streak.
 export type Note = NoteFields & { id: string; subModuleId: string; createdAt: number; updatedAt: number; isComplete: boolean; completedOn?: string };

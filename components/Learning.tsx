@@ -5,6 +5,8 @@ import Icon, { type IconName } from "@/components/Icon";
 import { completeNote, learningApi, pullModules, saveNote, useModules, useNotes, useNotesSyncing, type Module, type Note, type NoteFields, type SubModule } from "@/lib/learning";
 import { useSession } from "@/lib/session";
 import { localDay, streak } from "@/lib/streak";
+import { learnedCount, useVocab } from "@/lib/vocab";
+import { VocabModule, WordAdmin } from "@/components/Vocab";
 
 type View = { screen: "home" } | { screen: "module"; moduleId: string } | { screen: "note"; moduleId: string; subModuleId: string } | { screen: "admin" };
 type Meta = { loading: boolean; error: string | null; admin: boolean; noteCounts: Record<string, number> };
@@ -15,14 +17,15 @@ const FIELDS: { key: keyof NoteFields; label: string; icon: IconName; placeholde
   { key: "curiosity", label: "Curiosity", icon: "help", placeholder: "One question I still have or want to explore next" },
 ];
 
-const moduleIcon = (name: string): IconName => (/financ/i.test(name) ? "landmark" : "layers");
+const moduleIcon = (m: Module): IconName => (m.kind === "vocab" ? "bookA" : /financ/i.test(m.name) ? "landmark" : "layers");
 const noteFor = (notes: Note[], subModuleId: string) => notes.find((n) => n.subModuleId === subModuleId);
 const doneCount = (m: Module, notes: Note[]) => m.subModules.filter((s) => noteFor(notes, s.id)?.isComplete).length;
 
-export default function LearningTab() {
+export default function LearningTab({ voiceURI }: { voiceURI?: string }) {
   const session = useSession();
   const modules = useModules();
   const notes = useNotes();
+  const vocab = useVocab();
   const [view, setView] = useState<View>({ screen: "home" });
   const [meta, setMeta] = useState<Meta>({ loading: true, error: null, admin: false, noteCounts: {} });
 
@@ -47,6 +50,7 @@ export default function LearningTab() {
   const sub = view.screen === "note" ? mod?.subModules.find((s) => s.id === view.subModuleId) : undefined;
 
   if (view.screen === "admin" && meta.admin) return <AdminScreen modules={modules} noteCounts={meta.noteCounts} onBack={home} onChange={reload} />;
+  if (mod?.kind === "vocab") return <VocabModule module={mod} voiceURI={voiceURI} onBack={home} />;
   if (mod && sub) return <NoteScreen key={sub.id} sub={sub} note={noteFor(notes, sub.id)} onBack={() => setView({ screen: "module", moduleId: mod.id })} />;
   if (mod) return <ModuleScreen module={mod} notes={notes} onBack={home} onOpen={(id) => setView({ screen: "note", moduleId: mod.id, subModuleId: id })} />;
 
@@ -82,17 +86,18 @@ export default function LearningTab() {
       ) : (
         <ul className="flex flex-col gap-3">
           {modules.map((m) => {
-            const done = doneCount(m, notes);
-            const total = m.subModules.length;
+            const isVocab = m.kind === "vocab";
+            const done = isVocab ? learnedCount(m.words ?? [], vocab) : doneCount(m, notes);
+            const total = isVocab ? (m.words ?? []).length : m.subModules.length;
             return (
               <li key={m.id}>
                 <button type="button" onClick={() => setView({ screen: "module", moduleId: m.id })} className="flex w-full items-center gap-4 rounded-2xl bg-white p-4 text-left ring-1 ring-ink-900/5 active:scale-[0.99]">
                   <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-paper-warm text-accent">
-                    <Icon name={moduleIcon(m.name)} className="h-6 w-6" />
+                    <Icon name={moduleIcon(m)} className="h-6 w-6" />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{m.name}</span>
-                    <span className="mt-1 block text-xs font-medium text-ink-900/50">{done}/{total} days</span>
+                    <span className="mt-1 block text-xs font-medium text-ink-900/50">{isVocab ? `${done} / ${total} words` : `${done}/${total} days`}</span>
                     <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-ink-900/5" role="progressbar" aria-label={`${m.name} progress`} aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}>
                       <span className="block h-full rounded-full bg-accent" style={{ width: `${total ? (done / total) * 100 : 0}%` }} />
                     </span>
@@ -108,7 +113,7 @@ export default function LearningTab() {
   );
 }
 
-function BackButton({ label, onClick }: { label: string; onClick: () => void }) {
+export function BackButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} className="inline-flex items-center gap-1.5 self-start text-sm font-semibold text-ink-900/60">
       <Icon name="arrow" className="h-4 w-4 rotate-180" />
@@ -123,7 +128,7 @@ function ModuleScreen({ module: m, notes, onBack, onOpen }: { module: Module; no
     <div className="flex flex-col gap-4">
       <BackButton label="All modules" onClick={onBack} />
       <div className="rounded-3xl bg-ink-900 p-5 text-white">
-        <Icon name={moduleIcon(m.name)} className="h-6 w-6 text-accent" />
+        <Icon name={moduleIcon(m)} className="h-6 w-6 text-accent" />
         <p className="mt-3 text-xl font-bold break-words">{m.name}</p>
         <p className="mt-1 text-sm text-white/60">{doneCount(m, notes)}/{m.subModules.length} days</p>
       </div>
@@ -238,11 +243,13 @@ function NoteScreen({ sub, note, onBack }: { sub: SubModule; note?: Note; onBack
   );
 }
 
-// Header streak: 🔥 + current streak, lit once today's note is done. Tapping opens the details sheet.
+// Header streak: 🔥 + current streak, lit once today's note or vocabulary day is done. Tapping opens the details sheet.
+// Both feed dates into one set, so doing both on the same day still counts once.
 export function StreakButton() {
   const notes = useNotes();
+  const vocab = useVocab();
   const sheet = useRef<HTMLDialogElement>(null);
-  const s = streak(notes.flatMap((n) => (n.completedOn ? [n.completedOn] : [])), localDay());
+  const s = streak([...notes, ...vocab].flatMap((n) => (n.completedOn ? [n.completedOn] : [])), localDay());
 
   return (
     <>
@@ -292,7 +299,7 @@ export function StreakButton() {
               );
             })}
           </ol>
-          <p className="mt-5 text-sm text-ink-900/60">{s.doneToday ? "Today's note is done. See you tomorrow!" : "Complete one day's note today to keep your streak."}</p>
+          <p className="mt-5 text-sm text-ink-900/60">{s.doneToday ? "Today's learning is done. See you tomorrow!" : "Complete one day's note or vocabulary today to keep your streak."}</p>
         </div>
       </dialog>
     </>
@@ -389,6 +396,7 @@ function AdminScreen({ modules, noteCounts, onBack, onChange }: { modules: Modul
     setError(error ?? (await onChange()) ?? null);
     setEditing(null);
     setBusy(false);
+    return error;
   };
 
   return (
@@ -426,7 +434,7 @@ function AdminScreen({ modules, noteCounts, onBack, onChange }: { modules: Modul
                 <Icon name="arrow" className="h-4 w-4 shrink-0 text-ink-900/30 transition group-open:rotate-90" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{m.name}</span>
-                  <span className="text-xs font-medium text-ink-900/50">{m.subModules.length} days</span>
+                  <span className="text-xs font-medium text-ink-900/50">{m.kind === "vocab" ? `${m.words?.length ?? 0} words` : `${m.subModules.length} days`}</span>
                 </span>
                 <span onClick={(e) => e.preventDefault()}>
                   <RowActions
@@ -439,6 +447,11 @@ function AdminScreen({ modules, noteCounts, onBack, onChange }: { modules: Modul
                   />
                 </span>
               </summary>
+              {m.kind === "vocab" ? (
+                <div className="border-t border-ink-900/5 p-3">
+                  <WordAdmin module={m} run={run} />
+                </div>
+              ) : (
               <div className="flex flex-col gap-1 border-t border-ink-900/5 p-3">
                 {m.subModules.map((s, j) =>
                   editing === s.id ? (
@@ -462,6 +475,7 @@ function AdminScreen({ modules, noteCounts, onBack, onChange }: { modules: Modul
                   <ItemForm key={nextDay} label="New topic title" initial="" day={nextDay} submit="Add day" onSubmit={(title, dayNumber) => run("POST", { kind: "subModule", moduleId: m.id, title, dayNumber })} />
                 </div>
               </div>
+              )}
             </details>
           );
         })}

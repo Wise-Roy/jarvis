@@ -1,9 +1,9 @@
 import { userIdFrom } from "@/lib/auth";
 import { db } from "@/lib/supabase";
 
-// The signed-in user's whole list (todos, clarity, outreach, learning or pp), one row per user in the table of the same name.
+// The signed-in user's whole list (todos, clarity, outreach, learning, pp or vocab), one row per user in the table of the same name.
 // The user id comes only from the verified JWT.
-const LISTS = new Set(["todos", "clarity", "outreach", "learning", "pp"]);
+const LISTS = new Set(["todos", "clarity", "outreach", "learning", "pp", "vocab"]);
 const MAX_ITEMS = 1000;
 const MAX_BYTES = 2_000_000;
 
